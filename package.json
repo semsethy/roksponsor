@@ -1,0 +1,13 @@
+{
+  "name": "roksponsor",
+  "version": "1.0.0",
+  "private": true,
+  "description": "RokSponsor: event organizers in Cambodia find sponsors and send them proposals; sponsors review, counter, sign and track them, with AI help.",
+  "type": "module",
+  "scripts": {
+    "dev": "node scripts/dev.mjs"
+  },
+  "engines": {
+    "node": ">=20.12"
+  }
+}

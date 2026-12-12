@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0F3D2E">
+<title>RokSponsor</title>
+<meta name="description" content="RokSponsor: event organizers in Cambodia send one proposal; sponsors review, counter, sign and track it in one place.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/css/fonts.css">
+<link rel="stylesheet" href="/css/tokens.css">
+<link rel="stylesheet" href="/css/base.css">
+<link rel="stylesheet" href="/css/components1.css">
+<link rel="stylesheet" href="/css/components2.css">
+<link rel="stylesheet" href="/css/screens1.css">
+<link rel="stylesheet" href="/css/screens2.css">
+</head>
+<body>
+<div id="app"></div>
+<div class="toasts" id="toasts" aria-live="polite"></div>
+<script src="/vendor/supabase.js"></script>
+<script src="/js/icons.js"></script>
+<script src="/js/data.js"></script>
+<script src="/js/ai.js"></script>
+<script src="/js/reader.js"></script>
+<script src="/js/live.js"></script>
+<script src="/js/scoring.js"></script>
+<script src="/js/agreement.js"></script>
+<script src="/js/state.js"></script>
+<script src="/js/cloud.js"></script>
+<script src="/js/ui.js"></script>
+<script src="/js/tiers.js"></script>
+<script src="/js/screens/landing.js"></script>
+<script src="/js/screens/auth.js"></script>
+<script src="/js/screens/o-start.js"></script>
+<script src="/js/screens/o-request.js"></script>
+<script src="/js/screens/o-after.js"></script>
+<script src="/js/screens/negotiation.js"></script>
+<script src="/js/screens/g-review.js"></script>
+<script src="/js/screens/g-screens.js"></script>
+<script src="/js/screens/events.js"></script>
+<script src="/js/screens/assistant.js"></script>
+<script src="/js/pdf.js"></script>
+<script src="/js/screens/billing.js"></script>
+<script>
+  EF.ui.render({ focus: false });
+  EF.cloud.init().then(() => EF.ui.render({ focus: false }));
+</script>
+</body>
+</html>
