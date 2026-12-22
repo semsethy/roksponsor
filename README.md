@@ -1,135 +1,145 @@
-# RokSponsor
+# RokSponsor v4
 
-A sponsorship marketplace for events in Cambodia. Sponsors publish a listing of what they give and what they want back; event organizers find the right sponsor and send one proposal; the sponsor reviews it with AI help, counters, approves, signs and tracks delivery, all in one place.
+Organizers find sponsors for their events; sponsors get requests they can judge quickly. In v4, FastAPI is the one
+backend: business rules, AI, the Telegram bot, background jobs and three AI agents. The frontend is static on Vercel.
 
-- **Many sponsors.** Each sponsor company signs up, builds its own listing (what it gives, its rules, what it wants back, its focus areas) and publishes it. Organizers only see published listings.
-- **Two kinds of account.** Organizers sign up for their organization; sponsors sign up for their company (one account per company). Each person only sees their own side: a sponsor only sees requests sent to it.
-- **Everyone starts empty.** There is no sample data. Sponsors create their listings, organizers fill in their requests.
-- **Live, shared data.** A request appears in the sponsor's inbox the moment it's sent; counters, replies, signatures and chat messages show up on the other side without reloading.
-- **AI that reads real files.** Organizers upload a PDF, PowerPoint (.pptx), Word (.docx) or text proposal and the form fills itself, using the chosen sponsor's own products. With a Google Gemini API key the AI also writes the sponsor's summary, the suggested package, counter-proposals, replies and assistant answers. Without a key, built-in rules do all of it.
-
-Built with plain HTML/CSS/JavaScript (no build step), **Supabase** (database, logins, file storage, live updates) and **Vercel** (hosting and two small server functions).
-
----
-
-## What sponsors can offer
-
-Every listing uses the same three kinds of support, named by the sponsor:
-
-| Kind | The sponsor sets | Example |
-|---|---|---|
-| Promo codes or vouchers | its own products, default and highest discount, cap per code, most code value per event | “Mobile data”, “Iced latte”, “Ride-hailing” |
-| In-kind items or prizes | what the item is, its value, the most per event | “SIM data packs, $5 each, up to 20” |
-| Cash | the most cash per event | “Up to $3,000” |
-
-Organizers can only ask for what a sponsor's listing offers, and the rules checks, the value check, the AI and the agreement all use that sponsor's own names and limits.
-
----
-
-## Set it up
-
-You need free accounts on [GitHub](https://github.com), [Supabase](https://supabase.com) and [Vercel](https://vercel.com). A [Gemini API key](https://aistudio.google.com/apikey) is optional.
-
-### 1. The database (Supabase)
-
-1. In Supabase, create a project (any region; Singapore or Tokyo are closest).
-2. **Upgrading from the earlier single-sponsor (Grab) version?** Open **SQL Editor → New query**, paste [`supabase/reset.sql`](supabase/reset.sql) and **Run**. It deletes every account and request and removes the old tables. Skip this on a new project.
-3. **SQL Editor → New query**, paste [`supabase/schema.sql`](supabase/schema.sql) and **Run**. Running it again later is safe.
-4. **Authentication → Sign In / Providers → Email**: turn **Confirm email** off while testing so people can sign up and start straight away. Turn it on for a real launch.
-5. **Project Settings → API Keys**: copy the **anon** (or **publishable**) key. Your Project URL is `https://<project id>.supabase.co`.
-
-### 2. The code (GitHub)
-
-Create a repository and upload this folder's contents (or `git push` them). `.gitignore` keeps `.env` and `node_modules` out.
-
-### 3. Hosting (Vercel)
-
-1. **Add New → Project**, import the repository. Leave **Framework Preset** as **Other** and the build command empty.
-2. Add these **Environment Variables**:
-
-   | Name | Value |
-   |---|---|
-   | `SUPABASE_URL` | `https://<project id>.supabase.co` |
-   | `SUPABASE_ANON_KEY` | the anon / publishable key |
-   | `GEMINI_API_KEY` | your Gemini key (optional) |
-
-3. **Deploy**. Every push to GitHub redeploys. After changing a variable, **Redeploy** the latest deployment.
-4. In Supabase → **Authentication → URL Configuration**, set **Site URL** to your Vercel address.
-
----
-
-## How it works, step by step
-
-**A sponsor**
-1. Signs up as **Sponsor** with the company name and lands on **My listing**.
-2. Fills in four steps: basics (company, title, description, cities, rules, event types), what it gives (promo products, in-kind items, cash and limits), what it wants back (rates each benefit), focus areas and budget.
-3. Clicks **Save and publish**. Publishing is blocked until the essentials are there. Organizers can now find it. **Unpublish** hides it again; open requests stay.
-4. Reviews requests in **Request inbox**, counters or accepts, approves internally, sends the agreement, chats, and approves the report.
-
-**An organizer**
-1. Signs up as **Event organizer** and lands on **Find sponsors**.
-2. Opens a sponsor's listing, runs the free eligibility check and clicks **Start a request**.
-3. Uploads a proposal (or fills the form, or lets the assistant draft it), checks each step and sends it. Sending costs credits.
-4. Follows each request in **My requests**: reads the sponsor's counter, replies or accepts, signs the agreement, chats and submits the report.
-
-## Run it on your computer
-
-```bash
-cp .env.example .env     # fill in SUPABASE_URL, SUPABASE_ANON_KEY and optionally GEMINI_API_KEY
-npm run dev              # http://localhost:3000
+```
+Organizer / Sponsor
+      │
+      ▼
+Vercel: RokSponsor web app (public/, HTML + JS)  ── /api/* forwarded ──►  FastAPI backend (backend/, Render · Singapore)
+      │                                                                     ├─ services/    business rules: requests, credits, plans, privacy
+      │ sign-in, file upload                                                ├─ graphs/      LangGraph steps for each AI feature
+      ▼                                                                     ├─ ai/gateway   every model call: routing, typed output, logging
+Supabase (Singapore)                                                        ├─ agents/      matching · inbox screening · follow-ups
+  Auth (sign-in) · Storage (files/<org>/…) · Postgres  ◄─────────────────── ├─ jobs + worker  queue in Postgres, schedule
+                                                                            └─ Telegram bot  webhook, notifications, desk topics
+                                                                                   │
+                                                              Gemini (or Claude) ◄─┘
 ```
 
-No `npm install` is needed: there are no dependencies.
+**What changed from v3**
 
----
-
-## What's real and what's simulated
-
-| Real | Simulated |
+| v3 | v4 |
 |---|---|
-| Accounts, roles, one company per sponsor account | Paying for credit packs and sponsor plans |
-| Sponsor listings, publishing, organizers' search | Promo codes (not connected to sponsors' systems) |
-| Database, security rules, live updates | The agreement is one standard template |
-| Reading uploaded PDF/PPTX/DOCX/TXT proposals | |
-| File storage for decks, chat files and report photos | |
-| Gemini AI through the server, with built-in fallback | |
-| PDF downloads (agreement, proposal slides, invoices) | |
+| Rules in SQL functions, the browser read tables directly | Rules in Python (`backend/app/services`). The browser has **no** table access; it signs in and uploads files only |
+| Node functions on Vercel (`/api/ai`, bot, notify, cron) | All in FastAPI. Vercel serves static files and forwards `/api` |
+| Two places called Gemini | One model gateway: per-task model choice (Gemini or Claude), retries, every call logged in `ai_calls` |
+| AI only when someone pressed a button | A job queue and worker, plus three agents that work on their own |
+| Realtime subscriptions | The browser polls a cheap `/v1/changes` fingerprint every 15 s |
 
-Scanned PDFs that are only images have no text to read; the file is still attached and the organizer fills the form by hand.
+**The three agents** (`backend/app/agents`)
 
-## Project layout
+- **Proactive matching:** when an event is saved or a listing is published, it checks fit (the same rules as Find sponsors), adds embedding similarity, and tells both sides about Strong or Good fits. Organizers see "New matches for your events" on Find sponsors; sponsors see "Events that fit your listing" on their dashboard.
+- **Inbox screening:** every new request is scored for the sponsor as soon as it arrives, so the inbox shows the AI score at once. Organizers never see it.
+- **Follow-ups:** a request with no change for 4 days gets a polite follow-up drafted for the organizer. It waits on My requests until the organizer edits it and presses Send. Nothing goes to a sponsor without that.
 
-```
-public/                 the web app (served as-is)
-  index.html
-  css/                  design tokens, components, screens, Poppins font
-  js/
-    cloud.js            Supabase: login, loading, saving, live updates, files
-    state.js            the app's data and the partnership status machine
-    data.js             event types, benefits, the shape of a listing and a request
-    reader.js           reads uploaded proposals in the browser
-    live.js             calls /api/ai; falls back to ai.js
-    ai.js               built-in rules-based AI
-    scoring.js, agreement.js, pdf.js, tiers.js, ui.js, icons.js
-    screens/            one file per area (auth, organizer, sponsor, negotiation, events…)
-  vendor/               supabase-js, pdf.js (bundled, no CDN needed)
-api/
-  config.js             gives the browser the public Supabase settings
-  ai.js                 Gemini (or Claude) proxy: checks the login, keeps the API key secret
-supabase/
-  schema.sql            tables, security rules, storage, live updates
-  reset.sql             one-time clean start when upgrading from the single-sponsor version
-scripts/dev.mjs         local server
+AI drafts, code checks, people decide: fit bands and scores come from code, AI text is checked for invented numbers and wrong company names, and every agent has a code fallback.
+
+## Run it locally
+
+**Everything with Docker** (Postgres, API, worker, web), no Supabase needed:
+
+```sh
+docker compose up --build        # http://localhost:5173 · sign in as sokha@demo.roksponsor.app / demo1234
 ```
 
-## Security notes
+Add `GEMINI_API_KEY=…` to a `.env` file next to `docker-compose.yml` for real AI. Without it, AI features fall back to built-in answers.
+The demo data has dates relative to when it was made; refresh it with `npm run seed:sql > supabase/demo-seed.sql` and `docker compose down -v`.
 
-- Row-level security decides who sees what: organizers see and change only their own requests; a sponsor sees and works only on requests sent to its company; unpublished listings are visible only to their owner. Nobody can change their own role, own a second company, move a request to another sponsor, or send a request to a sponsor that isn't published.
-- A sponsor's activity feed can only be written by that sponsor or by organizers who have sent it a request.
-- Files go into each uploader's own folder. Any signed-in user can open a file if they have its link, and links only appear on requests they can already see.
-- The AI key never reaches the browser. `/api/ai` only answers signed-in users and limits each one to 20 calls a minute (`AI_PER_MINUTE`).
-- Anyone can sign up as a sponsor company. Before a public launch you may want to approve sponsors first, for example by publishing only after a check in `schema.sql`.
+**Without Docker:** run Postgres, load `supabase/test/supabase_stub.sql`, `supabase/schema.sql` and the seed, then:
 
-## Costs
+```sh
+cd backend && pip install -r requirements.txt
+DATABASE_URL=postgresql://… DEV_AUTH=true WORKER_IN_API=true uvicorn app.main:app --port 8000
+cd .. && node dev.mjs            # http://localhost:5173, /api → localhost:8000
+```
 
-Supabase and Vercel free tiers cover testing. A free Supabase project pauses after a week without activity; open the dashboard to wake it. Gemini has a free tier with daily limits; beyond it, Google bills per use (see ai.google.dev/pricing).
+With no backend running, `node dev.mjs` still works in **demo mode** (data in the browser), as before.
+
+## Deploy (official setup)
+
+Everything goes in **Singapore**, the closest region to Cambodia.
+
+### 1. Supabase (database, sign-in, files)
+1. Create a project in **Southeast Asia (Singapore)** on the Pro plan.
+2. In the SQL editor, run `supabase/schema.sql`. You can run it again safely later.
+3. **Authentication → URL configuration:** set the site URL to your Vercel domain, and add `https://YOUR-APP/#/signin` as a redirect.
+4. **Authentication → SMTP:** connect your own email sender (Resend or similar). The built-in sender is for testing only.
+5. **Database → Extensions:** turn on `vector` (optional, for similarity search at scale).
+6. Optional demo accounts: `SUPABASE_URL=… SUPABASE_SERVICE_ROLE_KEY=… node supabase/seed.mjs`. Before launch, hide them:
+   `update settings set value = 'false' where key = 'demo_accounts';`
+
+### 2. Backend and worker (Render, Docker)
+`render.yaml` creates two services from `backend/Dockerfile`: `roksponsor-api` (web) and `roksponsor-worker` (`python -m app.worker`).
+Fill in the environment group with the values from `backend/.env.example`. `DATABASE_URL` is Supabase's **Session pooler** connection string.
+Check `https://roksponsor-api.onrender.com/health`.
+
+To keep costs down, you can run one service with `WORKER_IN_API=true` instead of two. Google Cloud Run (`asia-southeast1`) or any Docker host works the same way.
+
+### 3. Frontend (Vercel)
+1. In `vercel.json`, replace `https://YOUR-BACKEND.onrender.com` with your API's URL.
+2. Import the repo in Vercel. The output directory is `public` and there's no build step. No environment variables are needed: the browser gets its public settings from the backend's `/config`.
+3. Add your domain.
+
+### 4. Telegram bot
+Create the bot with @BotFather and put the token in the backend's environment. Then point the bot at the backend:
+
+```sh
+curl "https://api.telegram.org/bot<TOKEN>/setWebhook" \
+  -d url=https://YOUR-APP.vercel.app/api/telegram/webhook \
+  -d secret_token=<TELEGRAM_WEBHOOK_SECRET> \
+  -d 'allowed_updates=["message","my_chat_member"]'
+```
+
+## Backend API (all under `/api` from the browser)
+
+| | |
+|---|---|
+| Session and org | `GET/PATCH /v1/me` · `PATCH /v1/org` · `GET /v1/orgs/{id}` · `POST /v1/telegram/link` · `DELETE /v1/desk` |
+| Events and listings | `GET /v1/events/mine`, `/open`, `/{id}` · `POST /v1/events` · `GET /v1/listings`, `/mine`, `/{id}` · `PUT /v1/listings/mine` |
+| Requests | `GET /v1/requests`, `/{id}`, `/find` · `POST /v1/requests` (send) · `POST /v1/requests/{id}/open · talk · agree · undo-agree · report · decline · withdraw` |
+| Drafts and invites | `GET/PUT/DELETE /v1/drafts/{event}/{listing}` · `GET /v1/drafts` · `GET/POST /v1/invites` |
+| Money | `GET /v1/wallet` · `POST /v1/wallet/buy` · `GET /v1/billing` · `POST /v1/billing/plan` · `GET/PUT /v1/budget` |
+| Agents | `GET /v1/suggestions` · `POST /v1/suggestions/{id}` · `GET /v1/approvals` · `POST /v1/approvals/{id}/approve · dismiss` |
+| AI | `POST /v1/proposals/process` · `/events/describe` · `/match/listings` · `/match/events` · `/requests/suggest-tiers` · `/requests/score` · `/requests/draft-note` · `/reports/draft` · `/requests/draft-decline` · `/listings/draft-from-policy` · `/listings/interpret-requirement` · `/listings/suggest-criteria` · `/ai/chat` |
+| Other | `GET /v1/notifications` · `POST /v1/notifications/read` · `GET /v1/changes` · `GET /config` · `GET /health` · `POST /telegram/webhook` |
+
+Errors are always `{"error": "plain message"}` and the app shows them as they are.
+
+## Watching cost and quality
+
+Every AI call is a row in `ai_calls` (task, provider, model, prompt version, time, tokens, error, org, job). For example:
+
+```sql
+select task, model, count(*), round(avg(ms)) ms, sum(tokens_in) tin, sum(tokens_out) tout, count(*) filter (where not ok) failed
+from ai_calls where at > now() - interval '7 days' group by 1, 2 order by 3 desc;
+```
+
+`activity` records what happened (requests sent, status changes, suggestions shown, dismissed or acted on, follow-ups sent or edited). That history is what will later teach the product which pitches, tiers and prices get agreed. Failed background work stays visible in `jobs` (`status = 'failed'`, `last_error`).
+
+## Tests
+
+```sh
+cd backend && pip install -r requirements.txt -r requirements-dev.txt
+PG_TEST_ADMIN="postgresql://postgres@localhost:5432/postgres" pytest
+```
+
+The run has 35 tests:
+- **AI graphs** with a deliberately imperfect fake model: wrong page numbers, invented needs and numbers, gives that don't exist, limits exceeded. Code must catch every one. Also real PDF, Word and scanned files, and parity between `rules.py` and `fit.js`.
+- **The whole backend on a real Postgres:**
+  - the browser has no table access, and contacts stay private until two orgs are talking;
+  - sending spends credits, and refunds happen once;
+  - every status move is checked, and protected fields can't be changed;
+  - the Telegram bot links a person and a desk;
+  - the worker delivers notifications;
+  - matching suggests both sides and never suggests a pair that already has a request;
+  - the follow-up agent pauses for approval and never names the wrong company;
+  - AI calls are logged with their job.
+
+## Before launch
+
+- Payments are still **simulated** (`buy_pack`, plan switches). Connect ABA PayWay, Bakong KHQR or Stripe; its webhook should call `money.add_credits`.
+- Turn off the demo accounts and set `DEMO_BANNER=false`.
+- Rotate any key that was ever shared in a chat or a file (Supabase service role, Gemini, bot token).
+- Set up a staging copy (a second Supabase project and Render services, plus Vercel preview deployments) and error tracking (Sentry).

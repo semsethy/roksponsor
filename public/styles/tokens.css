@@ -1,0 +1,45 @@
+/* styles/tokens.css: the design system's values, from the design export. Change them here only. */
+:root {
+  /* colour */
+  --text: #0F1A16;
+  --text-2: #2E3A35;
+  --muted: #5E6B66;
+  --muted-2: #4A5550;
+  --bg: #FBFCFB;
+  --card: #FFFFFF;
+  --border: #E5ECE8;
+  --line: #EEF3F0;
+  --line-2: #F1F5F3;
+  --green: #0E8F5A;
+  --green-btn: #0B7A4C;
+  --green-dark: #0B6B43;
+  --green-tint: #E7F5EE;
+  --green-line: #BFE6D2;
+  --soft: #F1F5F3;
+  --ai: #4B45C6;
+  --ai-text: #3A34A8;
+  --ai-tint: #EEEBFF;
+  --ai-line: #D9D5FF;
+  --warn-text: #6B4A00;
+  --warn-bg: #FFF4D6;
+  --warn-line: #E0A030;
+  --blue-tint: #E6F0F8;
+  --danger: #B42318;
+  --danger-tint: #FDECEA;
+  --tg: #229ED9;
+
+  /* type */
+  --font: "Instrument Sans", system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Khmer", sans-serif;
+  --serif: "Instrument Serif", Georgia, serif;
+
+  /* shape */
+  --r-panel: 24px;    /* big page sections, as in the design */
+  --r-card: 14px;     /* cards inside them */
+  --r-input: 12px;
+  --r-btn: 12px;
+  --r-pill: 999px;
+  --shadow: 0 1px 2px rgba(15, 26, 22, .04), 0 12px 32px rgba(15, 26, 22, .05);
+  --shadow-pop: 0 12px 32px rgba(15, 61, 46, .16);
+  --max: 1240px;   /* same as the top bar and the home page, so every page lines up */
+  --gap: 24px;
+}
