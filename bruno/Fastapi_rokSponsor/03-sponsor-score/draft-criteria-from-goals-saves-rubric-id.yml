@@ -1,0 +1,43 @@
+info:
+  name: "Draft criteria from goals (saves rubric_id)"
+  type: http
+  seq: 1
+
+http:
+  method: POST
+  url: "{{base_url}}/rubrics/draft"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "goals_text": "We want to reach university students in Phnom Penh, get our brand seen on stage and on social media, and meet students who might join us as interns."
+      }
+  auth:
+    type: bearer
+    token: "{{sponsor_token}}"
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        bru.setVar("rubric_id", res.body.id);
+    - type: tests
+      code: |-
+        test("status is 201", function () {
+          expect(res.status).to.equal(201);
+        });
+        test("3 to 6 criteria", function () {
+          expect(res.body.criteria.length).to.be.within(3, 6);
+        });
+        test("starts as a draft", function () {
+          expect(res.body.status).to.equal("draft");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

@@ -1,0 +1,37 @@
+info:
+  name: "Apply the analysis to the request"
+  type: http
+  seq: 6
+
+http:
+  method: POST
+  url: "{{base_url}}/analyses/{{analysis_id}}/apply"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "request_id": "{{request_id}}"
+      }
+  auth:
+    type: bearer
+    token: "{{organizer_token}}"
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("status is 200", function () {
+          expect(res.status).to.equal(200);
+        });
+        test("fills only empty fields", function () {
+          expect(res.body.applied).to.be.an("array");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

@@ -1,0 +1,33 @@
+info:
+  name: "Organizer: me"
+  type: http
+  seq: 3
+
+http:
+  method: GET
+  url: "{{base_url}}/me"
+  auth:
+    type: bearer
+    token: "{{organizer_token}}"
+
+runtime:
+  variables:
+    - name: base_url
+      value: http://localhost:8000
+  scripts:
+    - type: tests
+      code: |-
+        test("status is 200", function () {
+          expect(res.status).to.equal(200);
+        });
+        test("is an organizer with credits", function () {
+          expect(res.body.profile.role).to.equal("organizer");
+          expect(res.body.credits).to.be.above(0);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

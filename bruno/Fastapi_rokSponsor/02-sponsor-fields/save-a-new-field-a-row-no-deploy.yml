@@ -1,0 +1,40 @@
+info:
+  name: Save a new field (a row, no deploy)
+  type: http
+  seq: 2
+
+http:
+  method: POST
+  url: "{{base_url}}/sponsors/me/fields"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "label": "Will the event be live streamed?",
+        "type": "yesno",
+        "required": false
+      }
+  auth:
+    type: bearer
+    token: "{{sponsor_token}}"
+
+runtime:
+  variables:
+    - name: base_url
+      value: http://localhost:8000
+  scripts:
+    - type: tests
+      code: |-
+        test("status is 201", function () {
+          expect(res.status).to.equal(201);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

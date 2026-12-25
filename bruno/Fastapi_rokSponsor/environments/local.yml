@@ -1,0 +1,21 @@
+name: local
+variables:
+  - name: base_url
+    value: http://localhost:8000
+    enabled: true
+    secret: false
+  - name: sponsor_id
+    value: 00000000-0000-4000-8000-000000000003
+    enabled: true
+    secret: false
+    description: The demo sponsor made by dev/run.py (fixed id)
+  - name: organizer_token
+    value: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIwMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwMDEiLCJyb2xlIjoiYXV0aGVudGljYXRlZCIsImF1ZCI6ImF1dGhlbnRpY2F0ZWQiLCJleHAiOjQxMDI0NDQ4MDAsImVtYWlsIjoib3JnYW5pemVyQGRldi50ZXN0In0.jNLegUvUBHH-E2c6ifZSBkNWJrYK_VkyVZVg5fsWrz4
+    enabled: true
+    secret: false
+    description: Throwaway token for the organizer made by dev/run.py (valid until 2100, only accepted by that local server)
+  - name: sponsor_token
+    value: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIwMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwMDIiLCJyb2xlIjoiYXV0aGVudGljYXRlZCIsImF1ZCI6ImF1dGhlbnRpY2F0ZWQiLCJleHAiOjQxMDI0NDQ4MDAsImVtYWlsIjoic3BvbnNvckBkZXYudGVzdCJ9.JX9UT4WKia9bIPZ4s36NrXbe3-L2mhml-8XJWONp1wY
+    enabled: true
+    secret: false
+    description: Same for the sponsor

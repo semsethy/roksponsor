@@ -18,7 +18,7 @@ import jwt
 import pytest
 from fastapi.testclient import TestClient
 
-from app.ai.fake import FakeLLM
+from app.ai.llm import make_llm
 from app.config import Settings
 from app.main import create_app
 from app.storage import Storage
@@ -137,7 +137,8 @@ def pg():
 def settings_for(pg: Pg, **over) -> Settings:
     base = dict(database_url=pg.app_dsn, db_pool_min=1, db_pool_max=12, db_statement_cache=100, jwt_secret=SECRET,
                 supabase_url="http://storage.test", supabase_anon_key="anon", app_origins=["http://localhost:3000"], ai_backend="fake",
-                gemini_model="m", gemini_model_quick="mq", gemini_base_url="", price_quick_in=0.3, price_quick_out=2.5,
+                gemini_model="m", gemini_model_quick="mq", gemini_base_url="", ollama_url="http://localhost:11434", ollama_model="granite3.3:8b", ollama_model_quick="granite3.3:8b",
+                ollama_num_ctx=16384, ollama_timeout=300.0, price_quick_in=0.3, price_quick_out=2.5,
                 price_smart_in=1.5, price_smart_out=7.5, max_pdf_bytes=2_000_000, max_text_chars=60000, timezone="Asia/Phnom_Penh")
     base.update(over)
     return Settings(**base)
@@ -168,9 +169,9 @@ def storage():
 
 @pytest.fixture(scope="session")
 def client(pg, storage):
-    s = settings_for(pg)
+    s = settings_for(pg, ai_backend=os.environ.get("TEST_BACKEND", "fake"))  # TEST_BACKEND=ollama runs the AI routes against the real local model
     st = Storage(s, httpx.AsyncClient(transport=httpx.MockTransport(storage.handler)))
-    with TestClient(create_app(s, llm=FakeLLM(), storage=st)) as c:
+    with TestClient(create_app(s, llm=make_llm(s), storage=st)) as c:
         c.settings = s
         yield c
 

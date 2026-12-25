@@ -9,7 +9,8 @@ from langgraph.graph import END, START, StateGraph
 from pydantic import BaseModel, Field, ValidationError, create_model
 
 from ..forms import missing_fields
-from .scoring import verify_quote
+from . import prompts
+from .scoring import norm, verify_quote
 from .llm import AiError
 
 TYPES = {"text": str, "number": float, "date": date, "yesno": bool}
@@ -17,7 +18,7 @@ TYPES = {"text": str, "number": float, "date": date, "yesno": bool}
 
 class Check(BaseModel):
     is_event_proposal: bool
-    reason: str = Field(description="One short sentence for the organizer", max_length=300)
+    reason: str = Field(description=prompts.VALIDATE_REASON, max_length=300)
 
 
 class State(TypedDict, total=False):
@@ -38,11 +39,11 @@ def extract_model(fields: list[dict]) -> type[BaseModel]:
     slots = {}
     for f in fields:
         t = Literal[tuple(f["options"])] if f["type"] == "choice" else TYPES[f["type"]]
-        item = create_model(f"Slot_{f['key']}",
-                            value=(Optional[t], Field(None, description=f["label"])),
-                            page=(Optional[int], Field(None, description="page number where the value is stated")),
-                            quote=(Optional[str], Field(None, description="the exact words in the document that state the value")))
-        slots[f["key"]] = (Optional[item], Field(None, description=f["label"]))
+        item = create_model(f"Slot_{f['key']}",  # quote first: see prompts.QUOTE
+                            quote=(str, Field(description=prompts.QUOTE)),
+                            value=(Optional[t], Field(description=prompts.value(f["label"]))),
+                            page=(Optional[int], Field(None, description=prompts.PAGE)))
+        slots[f["key"]] = (item, Field(description=f["label"]))  # required: a local model skips optional slots and returns nothing
     return create_model("Extracted", **slots)
 
 
@@ -52,9 +53,7 @@ def _json(v: Any) -> Any:
 
 async def validate(state: State, config: RunnableConfig):
     llm = config["configurable"]["llm"]
-    out = await llm.call("validate", Check,
-                         "Is this a description of an event that is looking for sponsorship (a sponsorship proposal, deck or request)? "
-                         "A shopping list, an assignment, a CV or a menu is not.",
+    out = await llm.call("validate", Check, prompts.VALIDATE,
                          text=state.get("text", ""), pdf=state.get("pdf", b""), tier="quick")
     return {"valid": out.is_event_proposal, "reason": out.reason}
 
@@ -63,10 +62,7 @@ async def extract(state: State, config: RunnableConfig):
     llm = config["configurable"]["llm"]
     fields = state["fields"]
     Model = extract_model(fields)
-    out = await llm.call("extract", Model,
-                         "Fill in the form from the document. For each field give the value, the page and the exact words that state it. "
-                         "Leave a field empty if the document does not say. Dates are YYYY-MM-DD. Distinguish the sponsorship amount asked "
-                         "of this sponsor from the total event budget.",
+    out = await llm.call("extract", Model, prompts.EXTRACT,
                          text=state.get("text", ""), pdf=state.get("pdf", b""))
     source = "\n".join(t for _, t in state.get("pages") or [])
     values, evidence, dropped = {}, {}, []
@@ -82,7 +78,8 @@ async def extract(state: State, config: RunnableConfig):
             evidence[f["key"]] = {"page": slot.page, "quote": quote, "verified": False, "dropped": True}
             continue
         values[f["key"]] = _json(slot.value)
-        evidence[f["key"]] = {"page": slot.page, "quote": quote, "verified": verified}
+        page = next((n for n, t in state.get("pages") or [] if verified and norm(quote) in norm(t)), slot.page)  # where the quote really is
+        evidence[f["key"]] = {"page": page, "quote": quote, "verified": verified}
     return {"values": values, "evidence": evidence, "dropped": dropped}
 
 

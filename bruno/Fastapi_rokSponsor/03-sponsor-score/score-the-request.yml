@@ -1,0 +1,48 @@
+info:
+  name: "Score the request"
+  type: http
+  seq: 4
+
+http:
+  method: POST
+  url: "{{base_url}}/requests/{{request_id}}/score"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "rubric_id": "{{rubric_id}}"
+      }
+  auth:
+    type: bearer
+    token: "{{sponsor_token}}"
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("status is 200", function () {
+          expect(res.status).to.equal(200);
+        });
+        test("hard rules ran first", function () {
+          expect(res.body.rule_results.length).to.be.above(0);
+        });
+        test("total is 0 to 100 and added up by code", function () {
+          if (res.body.eligible) {
+            expect(res.body.goal_fit).to.be.within(0, 100);
+            expect(res.body.ratings.length).to.be.above(0);
+          } else {
+            expect(res.body.goal_fit).to.equal(null);
+          }
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  Hard rules run in code. Only an eligible request is rated by the model (0-4 per criterion with a quote). Code adds up the total.

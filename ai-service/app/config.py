@@ -20,10 +20,15 @@ class Settings:
     supabase_url: str            # used for JWKS and Storage
     supabase_anon_key: str
     app_origins: list[str]
-    ai_backend: str              # "gemini" or "fake" (fake is for tests and load tests only)
+    ai_backend: str              # "gemini", "ollama" (local model) or "fake" (fake is for tests and load tests only)
     gemini_model: str
     gemini_model_quick: str
     gemini_base_url: str
+    ollama_url: str
+    ollama_model: str
+    ollama_model_quick: str
+    ollama_num_ctx: int          # Ollama's own default (4096) silently cuts long documents
+    ollama_timeout: float
     # USD per million tokens, by tier: ESTIMATES, check them against your Gemini bill
     price_quick_in: float
     price_quick_out: float
@@ -54,6 +59,11 @@ def get_settings() -> Settings:
         gemini_model=e("GEMINI_MODEL", "gemini-3.5-flash"),
         gemini_model_quick=e("GEMINI_MODEL_QUICK", "gemini-3.5-flash-lite"),
         gemini_base_url=e("GEMINI_BASE_URL", ""),
+        ollama_url=e("OLLAMA_URL", "http://localhost:11434").rstrip("/"),
+        ollama_model=e("OLLAMA_MODEL", "granite3.3:8b"),
+        ollama_model_quick=e("OLLAMA_MODEL_QUICK", e("OLLAMA_MODEL", "granite3.3:8b")),
+        ollama_num_ctx=int(e("OLLAMA_NUM_CTX", "16384")),
+        ollama_timeout=float(e("OLLAMA_TIMEOUT", "300")),
         price_quick_in=float(e("AI_PRICE_QUICK_IN", "0.30")),
         price_quick_out=float(e("AI_PRICE_QUICK_OUT", "2.50")),
         price_smart_in=float(e("AI_PRICE_SMART_IN", "1.50")),

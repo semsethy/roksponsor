@@ -1,0 +1,11 @@
+.venv
+.env
+.git
+**/__pycache__
+.pytest_cache
+dev
+tests
+stress
+db
+bruno
+*.md

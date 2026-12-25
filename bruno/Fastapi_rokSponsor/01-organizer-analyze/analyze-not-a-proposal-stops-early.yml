@@ -1,0 +1,41 @@
+info:
+  name: "Analyze: not a proposal (stops early)"
+  type: http
+  seq: 2
+
+http:
+  method: POST
+  url: "{{base_url}}/analyze"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "sponsor_id": "{{sponsor_id}}",
+        "text": "Shopping list: rice, eggs, fish sauce, water, and some fruit for the weekend."
+      }
+  auth:
+    type: bearer
+    token: "{{organizer_token}}"
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("status is 200", function () {
+          expect(res.status).to.equal(200);
+        });
+        test("rejected", function () {
+          expect(res.body.valid).to.equal(false);
+        });
+        test("nothing extracted", function () {
+          expect(Object.keys(res.body.values).length).to.equal(0);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

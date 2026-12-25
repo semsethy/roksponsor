@@ -1,0 +1,39 @@
+info:
+  name: "Create a request (saves request_id)"
+  type: http
+  seq: 5
+
+http:
+  method: POST
+  url: "{{base_url}}/requests"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "sponsor_id": "{{sponsor_id}}",
+        "event_type": "university_event",
+        "name": "ITC Tech Festival 2027"
+      }
+  auth:
+    type: bearer
+    token: "{{organizer_token}}"
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        bru.setVar("request_id", res.body.request.id);
+    - type: tests
+      code: |-
+        test("status is 201", function () {
+          expect(res.status).to.equal(201);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

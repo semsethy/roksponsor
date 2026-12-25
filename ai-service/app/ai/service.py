@@ -12,6 +12,7 @@ from ..forms import fetch_request, missing_fields, request_values
 from ..routers.fields import form_fields
 from ..util import slugify, unique_key
 from .docs import looks_like_pdf, pdf_pages
+from . import prompts
 from .llm import AiError, Metered
 from .pipeline import ANALYZE
 from .scoring import clean_rating, eligible, goal_fit, hard_rules, verify_quote
@@ -26,8 +27,8 @@ class LevelDraft(BaseModel):
 class CriterionDraft(BaseModel):
     name: str
     description: str
-    weight: int = Field(ge=1, le=100, description="relative importance, 1 to 100")
-    levels: list[LevelDraft] = Field(default_factory=list, description="what each rating from 0 to 4 means for this criterion")
+    weight: int = Field(ge=1, le=100, description=prompts.WEIGHT)
+    levels: list[LevelDraft] = Field(default_factory=list, description=prompts.LEVELS)
 
 
 class RubricDraft(BaseModel):
@@ -38,7 +39,7 @@ class Rating(BaseModel):
     criterion_key: str
     rating: int = Field(ge=0, le=4)
     reason: str = ""
-    quote: str = Field("", description="exact words copied from the document that justify the rating, or empty")
+    quote: str = Field("", description=prompts.RATING_QUOTE)
 
 
 class Ratings(BaseModel):
@@ -191,9 +192,7 @@ async def draft_rubric(c: Ctx, goals: str) -> dict:
     async with c.tx() as db:
         if await db.fetchval("select rs.my_sponsor()") is None:
             raise HTTPException(403, "sponsors_only")
-    out = await meter(c).call("rubric", RubricDraft,
-                              "Turn this sponsor's goals into 3 to 6 measurable criteria for judging event sponsorship proposals. For each give a name, what to look for, "
-                              "a relative weight from 1 to 100 and what each rating from 0 (no sign of it) to 4 (clear and strong) means.",
+    out = await meter(c).call("rubric", RubricDraft, prompts.RUBRIC,
                               text=f"Sponsor goals: {goals}", tier="smart")
     criteria = normalize_criteria(out)
     async with c.tx() as db:
@@ -202,9 +201,7 @@ async def draft_rubric(c: Ctx, goals: str) -> dict:
 
 
 async def suggest_field(c: Ctx, text: str) -> dict:
-    out = await meter(c).call("field_suggest", FieldSuggestion,
-                              "A sponsor wants to ask organizers this in the application form. Suggest one form field: a short label (a question), a type "
-                              "(text, number, date, yesno or choice), whether it should be required, and the options if it is a choice.",
+    out = await meter(c).call("field_suggest", FieldSuggestion, prompts.FIELD_SUGGEST,
                               text=text, tier="quick")
     ftype = out.type if out.type != "choice" or (out.options and len(out.options) >= 1) else "text"
     async with c.tx() as db:
@@ -226,15 +223,6 @@ def build_brief(fr: dict, values: dict) -> str:
         lines.append("Gives the sponsor: " + "; ".join(f"{b['label']} x{b['qty']}" for b in main["benefits"]))
     lines += [f"{k}: {v}" for k, v in fr["custom_fields"].items()]
     return "\n".join(lines)
-
-
-def rating_instruction(criteria: list[dict]) -> str:
-    out = ["Rate the proposal on each criterion from 0 to 4 using the guide. For each give a short reason and quote the exact words from the document that justify "
-           "the rating (leave the quote empty if there is none). Do not calculate any total.", "Criteria:"]
-    for c in criteria:
-        out.append(f"- {c['key']}: {c['name']}. {c['description']}")
-        out += [f"    {r} = {d}" for r, d in sorted(c["levels"].items())]
-    return "\n".join(out)
 
 
 async def score_request(c: Ctx, rid, rubric_id) -> dict:
@@ -279,7 +267,7 @@ async def score_request(c: Ctx, rid, rubric_id) -> dict:
                 pdf = b""  # the deck could not be fetched: score the request's own rows instead of failing
         if pdf:
             source, pages = "pdf", await pdf_pages(pdf)
-        out = await meter(c).call("score", Ratings, rating_instruction(criteria), text="" if pdf else brief, pdf=pdf)
+        out = await meter(c).call("score", Ratings, prompts.rating(criteria), text="" if pdf else brief, pdf=pdf)
         text = "\n".join(t for _, t in pages)
         for r in out.ratings:
             ratings[r.criterion_key] = {"rating": clean_rating(r.rating), "reason": r.reason[:1000], "quote": r.quote[:400],

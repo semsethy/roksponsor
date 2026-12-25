@@ -9,8 +9,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from .ai.fake import FakeLLM
-from .ai.llm import AiError, GeminiLLM
+from .ai.llm import AiError, make_llm
 from .config import Settings, get_settings
 from .db import Db, http_error
 from .routers import ai_routes, deal, fields, files, me, requests, sponsors
@@ -29,7 +28,7 @@ def create_app(settings: Settings | None = None, llm=None, storage: Storage | No
         app.state.settings = s
         app.state.db = Db(s)
         await app.state.db.start()
-        app.state.llm = llm or (FakeLLM() if s.ai_backend == "fake" else GeminiLLM(s))
+        app.state.llm = llm or make_llm(s)
         app.state.storage = storage or Storage(s)
         yield
         await app.state.storage.close()

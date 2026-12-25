@@ -1,0 +1,38 @@
+info:
+  name: "Suggest a field from plain words"
+  type: http
+  seq: 1
+
+http:
+  method: POST
+  url: "{{base_url}}/sponsors/me/fields/suggest"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "text": "Will the event be live streamed, and how many viewers?"
+      }
+  auth:
+    type: bearer
+    token: "{{sponsor_token}}"
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("status is 200", function () {
+          expect(res.status).to.equal(200);
+        });
+        test("returns a field", function () {
+          expect(res.body.label).to.be.a("string");
+          expect(["text", "number", "date", "yesno", "choice"]).to.include(res.body.type);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

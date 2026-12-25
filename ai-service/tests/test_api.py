@@ -224,7 +224,7 @@ def test_analyze_reads_a_pdf_and_every_value_has_proof(client, sponsor, org, sto
     r = client.post("/analyze", json={"sponsor_id": str(sid), "file_id": fid}, headers=org.h)
     assert r.status_code == 200, r.text
     a = r.json()
-    assert a["valid"] is True and a["values"]["guests"] == 2000
+    assert a["valid"] is True and a["values"].get("guests") == 2000, a
     for k, ev in a["evidence"].items():
         if k in ("guests", "cash", "date_from"):
             assert ev["verified"] is True and ev["quote"], k

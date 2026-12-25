@@ -35,7 +35,7 @@ def _dates(text: str) -> list[tuple[str, int]]:
 
 
 def _slot_type(finfo):
-    slot = next(a for a in get_args(finfo.annotation) if a is not type(None))
+    slot = next((a for a in get_args(finfo.annotation) if a is not type(None)), finfo.annotation)
     return get_args(slot.model_fields["value"].annotation)[0], slot
 
 
@@ -103,8 +103,7 @@ class FakeLLM:
         for key, finfo in schema.model_fields.items():
             typ, _slot = _slot_type(finfo)
             v, q = _guess(key, finfo.description or key, typ, text)
-            if v is not None:
-                out[key] = {"value": v, "page": 1, "quote": q}
+            out[key] = {"value": v, "page": 1 if v is not None else None, "quote": q if v is not None else ""}
         return out
 
     def _Ratings(self, schema, ins, text):

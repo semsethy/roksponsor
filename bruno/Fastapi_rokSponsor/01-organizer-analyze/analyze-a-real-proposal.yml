@@ -1,0 +1,62 @@
+info:
+  name: "Analyze: a real proposal"
+  type: http
+  seq: 1
+
+http:
+  method: POST
+  url: "{{base_url}}/analyze"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "sponsor_id": "{{sponsor_id}}",
+        "text": "ITC Tech Festival 2027\n\nThe festival expects 2,000 students and visitors. It takes place on {{event_date}} at the Institute of Technology of Cambodia, Phnom Penh.\nThe audience is university students aged 18 to 24. It is a university event with talks, workshops and a startup showcase.\nWe are looking for sponsors to support our event with USD 3500 in cash. In return we offer a logo on the main stage backdrop and two booths."
+      }
+  auth:
+    type: bearer
+    token: "{{organizer_token}}"
+
+runtime:
+  variables:
+    - name: base_url
+      value: http://localhost:8000
+  scripts:
+    - type: before-request
+      code: |-
+        const d = new Date();
+        d.setDate(d.getDate() + 90);
+        bru.setVar("event_date", d.toISOString().slice(0, 10));
+    - type: after-response
+      code: bru.setVar("analysis_id", res.body.analysis_id);
+    - type: tests
+      code: |-
+        test("status is 200", function () {
+          expect(res.status).to.equal(200);
+        });
+        test("it is a proposal", function () {
+          expect(res.body.valid).to.equal(true);
+        });
+        test("guests read as 2000", function () {
+          expect(res.body.values.guests).to.equal(2000);
+        });
+        test("cash read as 3500", function () {
+          expect(res.body.values.cash).to.equal(3500);
+        });
+        test("every number and date has a quote that is really in the text", function () {
+          for (const k of ["guests", "cash", "date_from"]) {
+            if (k in res.body.values) expect(res.body.evidence[k].verified, k).to.equal(true);
+          }
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: validate -> extract -> check missing. The model reads; code checks each quote is really in the text and drops numbers and dates it cannot prove.
