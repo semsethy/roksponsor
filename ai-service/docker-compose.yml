@@ -5,7 +5,7 @@ services:
     build: .
     image: roksponsor-api
     restart: unless-stopped
-    ports: ["${API_PORT:-8000}:8000"]
+    ports: ["127.0.0.1:${API_PORT:-8000}:8000"]  # loopback only: Tailscale (or a reverse proxy) is the way in
     environment:
       DATABASE_URL: ${DATABASE_URL:?set DATABASE_URL in .env}
       SUPABASE_JWT_SECRET: ${SUPABASE_JWT_SECRET:-}

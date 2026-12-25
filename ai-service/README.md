@@ -82,7 +82,8 @@ git clone -b fastapi-postgres-rows https://github.com/semsethy/roksponsor && cd 
 - **Tokens.** Put `SUPABASE_JWT_SECRET` (legacy projects) or `SUPABASE_URL` (key-pair projects) in `.env`, and the front end's address in `APP_ORIGIN`.
 - **Switching the model.** `AI_BACKEND=gemini` plus `GEMINI_API_KEY` in `.env`, then `./start.sh`.
 - **GPU memory.** granite3.3:8b plus the 16k context needs about 8 GB, so it fits an 11 GB card. `OLLAMA_NUM_PARALLEL=1` is set on purpose: requests queue instead of each one reserving its own context memory.
-- **No HTTPS here.** Put a reverse proxy (Caddy or nginx) in front before the browser calls it from an https page.
+- **Port taken?** If `./start.sh` says port 8000 is already allocated, set `API_PORT=8010` (any free port) in `.env` and run it again.
+- **Public HTTPS with Tailscale Funnel.** The API listens on `127.0.0.1` only. Expose it with `sudo tailscale funnel --bg 8010` (use your `API_PORT`); the address `https://<machine>.<tailnet>.ts.net` then reaches it from the internet. Funnel must be enabled for the machine in the Tailscale admin console. Put that address's front end in `APP_ORIGIN`. `tailscale funnel status` shows it and `tailscale funnel --https=443 off` turns it off. Everything except `/health`, `/catalog` and `/sponsors` still needs a Supabase token, but the model runs on your GPU, so keep the per-minute limits.
 - **Ollama already installed on the server?** It is left alone and not used: a host Ollama listens on localhost only, so a container cannot reach it. This stack runs its own on the GPU with its models in a Docker volume. The two share the card's 11 GB, so unload a big host model (`ollama stop <name>`) if the first request is slow.
 
 ## Test it with Bruno
