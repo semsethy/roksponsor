@@ -44,7 +44,6 @@ httpx.post(os.environ['OLLAMA_URL'] + '/api/generate', timeout=600, json={'model
   docker compose exec -T ollama ollama ps
 fi
 
-HOST=$(hostname -I 2>/dev/null | awk '{print $1}' || true)
 echo
-echo "Ready:  http://${HOST:-localhost}:${PORT:-8000}/docs"
+echo "Ready on this machine: http://localhost:${PORT:-8000}/docs   (from outside: tailscale funnel --bg ${PORT:-8000})"
 [ -n "$(val SUPABASE_JWT_SECRET)$(val SUPABASE_URL)" ] || echo "Nobody can sign in yet: put SUPABASE_JWT_SECRET (or SUPABASE_URL) and APP_ORIGIN in .env, then run ./start.sh again."

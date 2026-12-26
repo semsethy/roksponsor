@@ -12,7 +12,7 @@ from fastapi.responses import JSONResponse
 from .ai.llm import AiError, make_llm
 from .config import Settings, get_settings
 from .db import Db, http_error
-from .routers import ai_routes, deal, fields, files, me, requests, sponsors
+from .routers import ai_routes, contract, deal, fields, files, me, requests, sponsors
 from .storage import Storage
 
 log = logging.getLogger("roksponsor")
@@ -66,7 +66,7 @@ def create_app(settings: Settings | None = None, llm=None, storage: Storage | No
             await c.fetchval("select 1")
         return {"ok": True}
 
-    for r in (me.router, sponsors.router, fields.router, requests.router, deal.router, files.router, ai_routes.router):
+    for r in (me.router, sponsors.router, fields.router, requests.router, deal.router, files.router, ai_routes.router, contract.router):
         app.include_router(r)
     return app
 

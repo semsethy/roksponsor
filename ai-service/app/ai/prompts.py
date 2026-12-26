@@ -41,3 +41,23 @@ def rating(criteria: list[dict]) -> str:
         out.append(f"- {c['key']}: {c['name']}. {c['description']}")
         out += [f"    {r} = {d}" for r, d in sorted(c["levels"].items())]
     return "\n".join(out)
+
+REWRITE = ("Rewrite this event description for sponsors in 2 to 3 plain sentences. Keep every fact and add none: no new numbers, names, dates or promises.")
+
+REQUIREMENT = ("A sponsor wrote one requirement for events they will support. Turn it into a label, a short phrase a person reads, such as '300+ guests' or 'In Phnom Penh or Siem Reap' (never a rule name), and a type: yes_no (the organizer answers yes or no), "
+               "number (the organizer enters a number) or choice (the organizer picks from options). If it is a rule that can be checked from the event itself, "
+               "set rule_kind: city (words = the allowed cities), minGuests (number = the fewest guests), notice (number = the fewest days of notice), "
+               "need (words = words the event description must mention), maxTotal (number = the most the sponsor will give), wantsMost (the event must offer what "
+               "the sponsor wants most). Otherwise rule_kind is none.")
+
+POLICY = ("This is a company's sponsorship policy. First say whether it is one (is_sponsorship_policy). If it is, list what the company gives (cash, products, promo, services), "
+          "what it wants back from events, and the requirements events must meet. For each item copy the exact words from the document in quote. "
+          "Use a number only if the document states it. Leave out anything the document does not say.")
+
+RULE_KIND = "which rule the event can be checked against; none if it can only be answered by the organizer"
+RULE_NUMBER = "the number the rule needs (guests, days or dollars), written as a plain number; null if there is none"
+RULE_WORDS = "the cities for city, the words the event must mention for need; empty otherwise"
+REQUIREMENT_LABEL = "the requirement as a short phrase a person reads, for example '300+ guests'; never the rule name"
+ONLY_IF_STATED = "only if the quote states it; otherwise null"
+CATEGORY = "cash is money; promo is discount codes or vouchers; products are goods; services are space, equipment or help"
+STARRED = "true only if the document says this is the most important or a must"

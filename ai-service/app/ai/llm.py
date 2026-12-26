@@ -97,7 +97,7 @@ class OllamaLLM:
             if not text:
                 raise AiError("scanned_pdf_needs_gemini")
         body = {"model": self.model_name(tier).removeprefix("ollama:"), "stream": False, "format": schema.model_json_schema(),
-                "options": {"temperature": 0, "num_ctx": self.s.ollama_num_ctx},
+                "options": {"temperature": 0, "num_ctx": self.s.ollama_num_ctx, "num_predict": 4096},  # num_predict: a model that loops stops here, not at the timeout
                 "messages": [{"role": "system", "content": GUARD},
                              {"role": "user", "content": f"{instruction}\n\n{wrap_document(text, self.s.max_text_chars)}"}]}
         try:

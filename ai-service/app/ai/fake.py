@@ -129,6 +129,32 @@ class FakeLLM:
                               "levels": [{"rating": r, "definition": f"{['No', 'Weak', 'Some', 'Clear', 'Strong'][r]} evidence of: {p}"[:200]} for r in range(5)]}
                              for i, p in enumerate(parts)]}
 
+    def _Rewritten(self, schema, ins, text):
+        return {"text": " ".join(text.split())[:600]}
+
+    def _Requirement(self, schema, ins, text):
+        m = re.search(r"(\d[\d,]*)\s*\+?\s*(?:guests|people|attendees)", text, re.I)
+        if m:
+            return {"label": text.strip()[:120], "type": "number", "rule_kind": "minGuests", "number": _num(m[1])}
+        m = re.search(r"(\d+)\s+days", text, re.I)
+        if m:
+            return {"label": text.strip()[:120], "type": "number", "rule_kind": "notice", "number": int(m[1])}
+        return {"label": text.strip()[:120], "type": "yes_no", "rule_kind": "none"}
+
+    def _PolicyDraft(self, schema, ins, text):
+        if not any(w in text.lower() for w in ("sponsor", "we give", "we support")):
+            return {"is_sponsorship_policy": False, "reason": "This does not look like a sponsorship policy."}
+        gives, wants = [], []
+        for ln in text.splitlines():
+            m = re.match(r"\s*[-*]\s*(?:give|we give):\s*(.+)", ln, re.I)
+            if m:
+                gives.append({"category": "promo" if "code" in ln.lower() else "services", "label": m[1][:80], "quote": ln.strip(), "max_qty": 1000 if "1000" in ln else None})
+            m = re.match(r"\s*[-*]\s*(?:want|we want):\s*(.+)", ln, re.I)
+            if m:
+                wants.append({"label": m[1][:80], "starred": "most" in ln.lower(), "quote": ln.strip()})
+        reqs = [{"label": ln.strip()[:100], "type": "number", "rule_kind": "minGuests", "number": 500, "quote": ln.strip()} for ln in text.splitlines() if "500" in ln and "guests" in ln.lower()]
+        return {"is_sponsorship_policy": True, "reason": "", "title": "Support for events", "gives": gives, "wants_back": wants, "requirements": reqs}
+
     def _FieldSuggestion(self, schema, ins, text):
         t = text.strip()
         low = t.lower()

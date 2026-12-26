@@ -109,6 +109,8 @@ This starts a throwaway Postgres and the API on http://localhost:8000 (Ctrl+C de
 | AI, organizer | `POST /analyze`, `GET /analyses/{id}`, `POST /analyses/{id}/apply` |
 | AI, sponsor | `POST /rubrics/draft`, `POST/GET/PUT/DELETE /rubrics…`, `POST /rubrics/{id}/approve`, `POST /requests/{id}/score`, `GET /requests/{id}/evaluations` |
 
+**Routes for the frontend.** `roksponsor-frontend` calls the paths in its `docs/AI_CONTRACT.md` when `AI.serviceUrl` points here (set `APP_ORIGIN` to the site's address so the browser may call it). Six are built, with the contract's response shapes (`app/routers/contract.py`): `POST /v1/proposals/process`, `/v1/events/describe`, `/v1/events/rewrite-description`, `/v1/listings/draft-from-policy`, `/v1/listings/interpret-requirement`, `/v1/listings/suggest-criteria`. The ones that look up an event, listing or request by id in the frontend's own database (`match/*`, `requests/suggest-tiers`, `draft-note`, `score`, `draft-decline`, `reports/draft`) are not built; the frontend answers those with its built-in mock. Files: `file_path` is read from Supabase Storage with the caller's own token, so Storage's rules decide access; PDFs and plain text work, Word and PowerPoint get `422 unsupported_file` and the browser reads those itself. Suggested tiers are always empty (a model must not add up prices). A local model reads these less well than Gemini (for example it may file ride codes under cash), so check its drafts.
+
 Errors are `{"error": "<code>", ...}`. Database rule failures map to HTTP: no credits 402, not yours 403, not found 404, wrong state or turn 409, bad input 422, rate or budget limit 429, model failure 502.
 
 ## Tests
